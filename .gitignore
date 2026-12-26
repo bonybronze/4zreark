@@ -1,0 +1,68 @@
+# 依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+/4zreark
+/app
+/sentinel-seed
+/fpmine
+/score-backfill
+*.exe
+*.tsbuildinfo
+
+# 凭据（不入库）
+.pgpass.local
+*.local
+
+# 参考素材：上游源码与发版包，非本项目代码
+reference/
+releases/
+*.zip
+
+# 节点网关自签证书/私钥与运行时工具
+data/
+
+# 报告测试产物（go test 在包目录下生成的临时报告）
+test/data/
+test/*.stat
+
+# 本地数据库备份（含业务数据，不入库）
+backups/
+backup_*.sql
+
+# 运行时锁与临时文件
+.sock.lock
+test/.sock.lock
+cmd/tmptls/
+
+# IDE / CodeBuddy 本地配置、会话与技能（只在本地保留，不上传）
+.zcode/
+.codebuddy/
+
+# Windows 下载附带的 Zone 标记（压缩包附属流，非项目文件）
+*:Zone.Identifier
+
+# Python 字节码
+__pycache__/
+
+# TypeScript 增量构建缓存
+*.tsbuildinfo
+
+# 设计/交接文档与自定义指纹种子：含授权目标信息，只在本地保留
+# （例外：UI-DESIGN.md 是纯 UI 规格，2026-12-25 扫描无域名/IP/凭据，随库维护）
+docs/*.md
+!docs/UI-DESIGN.md
+internal/recon/fingerprint/seeds/custom-certs.yaml
+internal/recon/fingerprint/seeds/custom-icons.yaml
+
+# 本地设计文档（只在本地保留）
+frontend/UI_DESIGN.md
+dist/
+/zreark
+/pocsmith
+
+# 运行时导出与数据库转储（含敏感数据）不入库
+/reports/
+*.dump
+
+# 运维脚本含授权目标信息（项目名/域名），按 §9 只在本地保留
+scripts/meituan_*

@@ -1,0 +1,111 @@
+# CI：每个 PR / 主分支提交跑编译、静态检查与全量测试。
+#
+# 为什么单独加这条流水线：此前仓库只有 release.yml，唯一的质量门禁是
+# `go build`。后果是 schema 漂移（sites 缺 5 列、site_endpoints 结构过期）
+# 一路带到运行时——服务启动正常、端口正常、任务显示 completed，但扫描结果
+# 一条都写不进去，只能靠人工连库对比列名才发现。216 个测试文件当时形同虚设。
+#
+# 2026-12-25 起加两个此前缺位的质量口：
+#   * postgres service——数据层/隔离类测试此前全部因缺库静默跳过（形同虚设）；
+#     连接串与 config/config.yaml 的本地约定一致（127.0.0.1:25433, zre/zreark）。
+#   * frontend job——tsc / lint 此前只在打 tag 的 release 流水线里跑。
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+    paths-ignore: ["**/*.md", "docs/**"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: build / vet / test（含 PG）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: zre
+          POSTGRES_DB: zreark
+          POSTGRES_PASSWORD: ci-pg-password
+        ports:
+          - 25433:5432
+        options: >-
+          --health-cmd "pg_isready -U zre -d zreark"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      ZRE_PG_PASSWORD: ci-pg-password
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: go build
+        run: go build ./...
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: apply schema
+        run: |
+          PGURL='postgres://zre:ci-pg-password@127.0.0.1:25433/zreark?sslmode=disable' \
+            bash docs/sql/apply_all.sh
+
+      - name: go test
+        # -count=1 关掉测试缓存：命中缓存会让「上次通过」掩盖本次改动引入的回归。
+        run: go test ./... -count=1
+
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+        continue-on-error: true   # 观察期策略：有已知漏洞时看输出再处理
+
+  frontend:
+    name: tsc / lint / build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: npm ci
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: tsc --noEmit
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: eslint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: build
+        working-directory: frontend
+        run: npm run build

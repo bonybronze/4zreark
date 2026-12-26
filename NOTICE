@@ -1,0 +1,14 @@
+4zreark - 资产侦察与漏洞管理平台
+Copyright (C) 2026 c1ayoo
+
+本程序基于 4zreark（https://github.com/c1ayooo/4zreark，现有发布仓）整体移植扩展，
+ 许可 AGPL-3.0（见 LICENSE）。
+
+第三方来源：
+
+* 4zrecon（https://github.com/c1ayooo/4zrecon）—— 指纹匹配、POC 选择、漏洞情报
+  同步、GitHub 检索、模板仓同步、内容守卫与隔离区等内核能力，经 go.mod 依赖引入。
+  4zrecon 以 AGPL-3.0 发布；移植自它的文件在包注释中注明来源。
+* neutron（https://github.com/chainreactors/neutron 的 c1ayooo/neutron fork）——
+  PoC 执行引擎，源码 vendor 于 third_party/neutron（本地 replace，钉版见该目录
+  COMMIT 文件）。其许可随上游携带。
